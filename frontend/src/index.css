@@ -1,0 +1,430 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ================================================================
+   DESIGN TOKENS — OKLCH color space (perceptually uniform)
+   Neutrals tinted toward brand hue (steel-teal H=200)
+================================================================ */
+:root {
+  /* Typography */
+  --font-body: 'Figtree', 'Trebuchet MS', sans-serif;
+  --font-mono: 'Geist Mono', 'Courier New', monospace;
+
+  /* Spacing — 4pt scale with semantic names */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --space-9: 96px;
+
+  /* Radius */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);       /* expo out — natural deceleration */
+  --ease-in-out: cubic-bezier(0.45, 0, 0.55, 1);
+
+  /* === Default (Dark) Theme === */
+  /* Base surfaces — OKLCH tinted toward H=200 (steel-teal) */
+  --bg:           oklch(0.14 0.012 220);   /* deep charcoal, blue-tinted */
+  --bg-raised:    oklch(0.18 0.012 220);   /* one step up */
+  --bg-surface:   oklch(0.22 0.010 218);   /* cards / panels */
+  --bg-overlay:   oklch(0.26 0.010 218);   /* hover states */
+
+  /* Text */
+  --text-primary:  oklch(0.93 0.008 210);  /* near-white, slightly cool */
+  --text-secondary: oklch(0.62 0.012 215); /* muted, tinted */
+  --text-disabled: oklch(0.42 0.008 215);
+
+  /* Accent — steel-teal (replaces AI-default indigo) */
+  --accent:       oklch(0.72 0.13 198);
+  --accent-dim:   oklch(0.60 0.10 198);
+  --accent-glow:  oklch(0.72 0.13 198 / 0.25);
+  --accent-surface: oklch(0.72 0.13 198 / 0.10);
+  --accent-border:  oklch(0.72 0.13 198 / 0.30);
+
+  /* Semantic colors */
+  --success:  oklch(0.72 0.17 145);
+  --danger:   oklch(0.64 0.19 25);
+  --warning:  oklch(0.78 0.16 75);
+  --danger-surface: oklch(0.64 0.19 25 / 0.10);
+  --danger-border:  oklch(0.64 0.19 25 / 0.30);
+
+  /* Borders */
+  --border:      oklch(0.30 0.010 218);
+  --border-strong: oklch(0.38 0.010 218);
+
+  /* Key-specific (keyboard UI) */
+  --key-bg:     oklch(0.20 0.012 220);
+  --key-border: oklch(0.28 0.010 218);
+  --key-text:   oklch(0.90 0.008 210);
+  --key-active: oklch(0.72 0.13 198);
+  --keyboard-bg: oklch(0.12 0.012 222);
+
+  /* Shadows */
+  --shadow-sm:  0 1px 3px oklch(0 0 0 / 0.35);
+  --shadow-md:  0 4px 16px oklch(0 0 0 / 0.45);
+  --shadow-lg:  0 8px 40px oklch(0 0 0 / 0.50);
+  --shadow-accent: 0 0 24px var(--accent-glow);
+}
+
+/* ================================================================
+   HIGH CONTRAST THEME (yellow-on-black, preserved for accessibility)
+================================================================ */
+.theme-high-contrast {
+  --bg:            oklch(0.06 0 0);
+  --bg-raised:     oklch(0.10 0 0);
+  --bg-surface:    oklch(0.13 0 0);
+  --bg-overlay:    oklch(0.18 0 0);
+  --text-primary:  oklch(0.97 0.20 100);   /* vivid yellow */
+  --text-secondary: oklch(0.80 0.16 100);
+  --text-disabled: oklch(0.60 0.10 100);
+  --accent:        oklch(0.97 0.20 100);
+  --accent-dim:    oklch(0.80 0.16 100);
+  --accent-glow:   oklch(0.97 0.20 100 / 0.30);
+  --accent-surface: oklch(0.97 0.20 100 / 0.08);
+  --accent-border: oklch(0.97 0.20 100 / 0.50);
+  --border:        oklch(0.97 0.20 100 / 0.40);
+  --border-strong: oklch(0.97 0.20 100 / 0.70);
+  --key-bg:        oklch(0.10 0 0);
+  --key-border:    oklch(0.97 0.20 100 / 0.50);
+  --key-text:      oklch(0.97 0.20 100);
+  --key-active:    oklch(0.70 0.20 100);
+  --keyboard-bg:   oklch(0.04 0 0);
+  background: oklch(0.06 0 0);
+  color: oklch(0.97 0.20 100);
+}
+
+/* ================================================================
+   DEFAULT THEME (explicit class)
+================================================================ */
+.theme-default {
+  background: var(--bg);
+  color: var(--text-primary);
+}
+
+/* ================================================================
+   BASE RESET
+================================================================ */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body, #root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ================================================================
+   ACCESSIBILITY — Focus rings (critical for gaze/keyboard users)
+================================================================ */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
+
+/* ================================================================
+   SCROLLBAR
+================================================================ */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-disabled); }
+
+/* ================================================================
+   CAMERA / CANVAS OVERLAY
+================================================================ */
+.camera-container {
+  position: relative;
+  overflow: hidden;
+  background: oklch(0.08 0 0);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+}
+.camera-container video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+.camera-container canvas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* ================================================================
+   STATUS BADGE
+================================================================ */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-family: var(--font-mono);
+}
+.status-badge.active  { background: oklch(0.72 0.17 145 / 0.12); color: var(--success); border: 1px solid oklch(0.72 0.17 145 / 0.30); }
+.status-badge.requesting { background: oklch(0.78 0.16 75 / 0.12); color: var(--warning); border: 1px solid oklch(0.78 0.16 75 / 0.30); animation: pulse 1.5s ease-in-out infinite; }
+.status-badge.error   { background: oklch(0.64 0.19 25 / 0.12); color: var(--danger); border: 1px solid oklch(0.64 0.19 25 / 0.30); }
+.status-badge .dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+.status-badge.active .dot { animation: pulse 1s ease-in-out infinite; }
+
+/* ================================================================
+   ANIMATIONS
+================================================================ */
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes revealScale {
+  from { opacity: 0; transform: scale(0.97) translateY(10px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position:  200% 0; }
+}
+
+.animate-fade-up  { animation: fadeUp 0.55s var(--ease-out) both; }
+.animate-fade-in  { animation: fadeIn 0.4s ease both; }
+.animate-reveal   { animation: revealScale 0.6s var(--ease-out) both; }
+.animate-d1 { animation-delay: 0.05s; }
+.animate-d2 { animation-delay: 0.12s; }
+.animate-d3 { animation-delay: 0.20s; }
+.animate-d4 { animation-delay: 0.30s; }
+.animate-d5 { animation-delay: 0.40s; }
+
+/* ================================================================
+   SPINNER
+================================================================ */
+.spinner {
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--border-strong);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+
+/* ================================================================
+   KEYBOARD KEY STYLES
+================================================================ */
+.key-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--key-border);
+  border-radius: var(--radius-sm);
+  background: var(--key-bg);
+  color: var(--key-text);
+  font-family: var(--font-mono);
+  font-weight: 600;
+  cursor: default;
+  user-select: none;
+  transition: box-shadow 0.06s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+/* ================================================================
+   SURFACE CARD  (replaces glass-card — no blur everywhere)
+================================================================ */
+.surface-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+/* Keep glass-card as an alias for surface-card (no more backdrop-filter spam) */
+.glass-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+/* ================================================================
+   DIVIDER
+================================================================ */
+.divider {
+  height: 1px;
+  background: var(--border);
+  border: none;
+  margin: 0;
+}
+
+/* ================================================================
+   BUTTONS
+================================================================ */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: 11px var(--space-6);
+  border-radius: var(--radius-md);
+  background: var(--accent);
+  color: oklch(0.10 0.010 220);   /* dark text on teal for contrast */
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.01em;
+  border: none;
+  cursor: pointer;
+  transition: background 0.18s ease, transform 0.1s ease, box-shadow 0.18s ease;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.btn-primary:hover {
+  background: var(--accent-dim);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 24px var(--accent-glow);
+}
+.btn-primary:active { transform: translateY(0); box-shadow: none; }
+.btn-primary:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+.btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: 10px var(--space-6);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 14px;
+  border: 1px solid var(--border-strong);
+  cursor: pointer;
+  transition: border-color 0.18s ease, color 0.18s ease, background 0.18s ease, transform 0.1s ease;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.btn-outline:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-surface);
+  transform: translateY(-1px);
+}
+.btn-outline:active { transform: translateY(0); }
+
+.btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: 13px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease;
+  text-decoration: none;
+}
+.btn-ghost:hover {
+  color: var(--text-primary);
+  background: var(--bg-overlay);
+}
+
+/* ================================================================
+   FORM INPUT
+================================================================ */
+.form-input {
+  width: 100%;
+  padding: 11px var(--space-4);
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.form-input::placeholder { color: var(--text-disabled); }
+.form-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+/* ================================================================
+   RANGE SLIDER
+================================================================ */
+input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  background: var(--border-strong);
+  border-radius: var(--radius-pill);
+  outline: none;
+  cursor: pointer;
+}
+input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 3px solid var(--bg);
+  box-shadow: 0 0 0 1px var(--accent);
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+input[type='range']::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+  box-shadow: 0 0 0 4px var(--accent-glow), 0 0 0 1px var(--accent);
+}
+input[type='range']::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 3px solid var(--bg);
+  box-shadow: 0 0 0 1px var(--accent);
+  cursor: pointer;
+}
