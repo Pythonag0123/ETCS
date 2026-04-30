@@ -21,7 +21,7 @@ const KEY_LABEL = { BACK: '⌫', SPACE: 'SPACE', SPEAK: '🔊', CLEAR: '✕' };
 
 function Tracker() {
   const { videoRef, canvasRef, earRef, status } = useFaceMesh();
-  const { scanSpeed } = useContext(SettingsContext);
+  const { scanSpeed, blinkThreshold } = useContext(SettingsContext);
   const { logout } = useContext(AuthContext);
   const navigate = useNavigate();
 
@@ -32,7 +32,7 @@ function Tracker() {
   const isTyping       = useRef(false);
   const rafRef         = useRef(null);
   const isBlinking     = useRef(false);
-  const blinkStartTime = useRef(0);
+  const blinkFrameCount = useRef(0);
 
   const scanStateRef    = useRef('row'); // 'row' | 'col'
   const selectedRowRef  = useRef(0);
@@ -121,38 +121,50 @@ function Tracker() {
 
       // Blink detection acts exclusively as "Select"
       const currentEar = earRef.current;
-      const EAR_THRESH = 0.15; 
-      
-      if (currentEar < EAR_THRESH && !isBlinking.current) {
+      // EMA smoothed EAR threshold (could be personalized later per 1.3)
+      const EAR_THRESH = blinkThreshold || 0.22; 
+
+      const MIN_BLINK_FRAMES = 2;   // min ~66ms
+      const MAX_BLINK_FRAMES = 15;  // max ~500ms
+
+      if (currentEar < EAR_THRESH) {
+        blinkFrameCount.current++;
         isBlinking.current = true;
-        blinkStartTime.current = timestamp;
-      } else if (currentEar >= EAR_THRESH && isBlinking.current) {
-        isBlinking.current = false;
-        const blinkDuration = timestamp - blinkStartTime.current;
-        
-        if (blinkDuration > 60 && blinkDuration < 500 && !isTyping.current) {
-          if (scanStateRef.current === 'row') {
-            // Lock into column scan
-            scanStateRef.current = 'col';
-            selectedColRef.current = 0;
-            lastScanTimeRef.current = timestamp; // reset timer so they have full time
-          } else if (scanStateRef.current === 'col') {
-            // Select letter
-            const hitKey = KEYBOARD_ROWS[selectedRowRef.current][selectedColRef.current];
-            triggerKey(hitKey);
-            
-            if (keyEls.current[hitKey]) {
-              keyEls.current[hitKey].style.background = 'var(--key-active)';
-              setTimeout(() => {
-                if (keyEls.current[hitKey]) keyEls.current[hitKey].style.background = 'var(--key-bg)';
-              }, 280);
+      } else {
+        if (isBlinking.current) {
+          isBlinking.current = false;
+
+          // Intentional blink confirmed! (Research Part 1.4: Frame Gating)
+          if (
+            blinkFrameCount.current >= MIN_BLINK_FRAMES &&
+            blinkFrameCount.current <= MAX_BLINK_FRAMES &&
+            !isTyping.current
+          ) {
+            if (scanStateRef.current === 'row') {
+              // Lock into column scan
+              scanStateRef.current = 'col';
+              selectedColRef.current = 0;
+              lastScanTimeRef.current = timestamp; // reset timer so they have full time
+            } else if (scanStateRef.current === 'col') {
+              // Select letter
+              const hitKey = KEYBOARD_ROWS[selectedRowRef.current][selectedColRef.current];
+              triggerKey(hitKey);
+              
+              if (keyEls.current[hitKey]) {
+                keyEls.current[hitKey].style.background = 'var(--key-active)';
+                setTimeout(() => {
+                  if (keyEls.current[hitKey]) keyEls.current[hitKey].style.background = 'var(--key-bg)';
+                }, 280);
+              }
+              
+              // Reset to row scan
+              scanStateRef.current = 'row';
+              selectedRowRef.current = 0;
+              lastScanTimeRef.current = timestamp;
             }
-            
-            // Reset to row scan
-            scanStateRef.current = 'row';
-            selectedRowRef.current = 0;
-            lastScanTimeRef.current = timestamp;
           }
+          // Reset frames for next blink
+          blinkFrameCount.current = 0;
         }
       }
 

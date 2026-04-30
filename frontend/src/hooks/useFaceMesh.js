@@ -150,43 +150,57 @@ export function useFaceMesh() {
             ctx.beginPath(); ctx.arc((1 - lm[468].x) * vw, lm[468].y * vh, 2, 0, Math.PI * 2); ctx.fill();
             ctx.beginPath(); ctx.arc((1 - lm[473].x) * vw, lm[473].y * vh, 2, 0, Math.PI * 2); ctx.fill();
 
+            // Normalize landmarks by Inter-Ocular Distance (IOD) for scale-invariance (Research 2.3)
+            const iod = ptDist(lm[133], lm[362]) + 1e-6;
+
             // Left eye (user's left)
             // inner: 362, outer: 263, top: 386, bottom: 374
             const l_iris = lm[468];
-            const d_l_inner = ptDist(l_iris, lm[362]);
-            const d_l_outer = ptDist(l_iris, lm[263]);
-            const ratio_l_x = d_l_outer / (d_l_inner + d_l_outer + 1e-6);
-
-            const d_l_top = ptDist(l_iris, lm[386]);
-            const d_l_bot = ptDist(l_iris, lm[374]);
-            const ratio_l_y = d_l_top / (d_l_top + d_l_bot + 1e-6);
+            const d_l_x = (l_iris.x - lm[362].x) / iod;
+            const d_l_y = (l_iris.y - (lm[386].y + lm[374].y) / 2) / iod;
 
             // Right eye (user's right)
             // inner: 133, outer: 33, top: 159, bottom: 145
             const r_iris = lm[473];
-            const d_r_inner = ptDist(r_iris, lm[133]);
-            const d_r_outer = ptDist(r_iris, lm[33]);
-            const ratio_r_x = d_r_inner / (d_r_inner + d_r_outer + 1e-6);
+            const d_r_x = (lm[133].x - r_iris.x) / iod;
+            const d_r_y = (r_iris.y - (lm[159].y + lm[145].y) / 2) / iod;
 
-            const d_r_top = ptDist(r_iris, lm[159]);
-            const d_r_bot = ptDist(r_iris, lm[145]);
-            const ratio_r_y = d_r_top / (d_r_top + d_r_bot + 1e-6);
+            const ratio_x = (d_l_x + d_r_x) / 2;
+            const ratio_y = (d_l_y + d_r_y) / 2;
 
-            const ratio_x = (ratio_l_x + ratio_r_x) / 2;
-            const ratio_y = (ratio_l_y + ratio_r_y) / 2;
-
-            // X = 0 (left), 1 (right)
-            // Y = 0 (up), 1 (down)
+            // X = 0 (left), 1 (right) -- Note: These are now relative offsets, but
+            // the linear calibration in Tracker.jsx will still map them to screen space.
             irisPathsRef.current = { x: ratio_x, y: ratio_y };
           }
 
-          // EAR blink detection using eye landmarks 159, 145, 33, 133
+          // Bilateral EAR blink detection + EMA Smoothing (Research Part 1.1 & 1.2)
           try {
-            const p1 = lm[159], p2 = lm[145], p3 = lm[33], p4 = lm[133];
-            if (p1 && p2 && p3 && p4) {
-              const vDist = Math.abs(p1.y - p2.y);
-              const hDist = Math.abs(p3.x - p4.x);
-              earRef.current = hDist > 0 ? vDist / hDist : 1;
+            // Standard 6-point EAR calculation for better accuracy
+            // Right eye (user's right): 
+            // horizontal 33, 133; vertical (160, 144), (158, 153)
+            const rH1 = lm[33], rH2 = lm[133];
+            const rV1 = lm[160], rV2 = lm[144], rV3 = lm[158], rV4 = lm[153];
+            
+            // Left eye (user's left): 
+            // horizontal 362, 263; vertical (385, 380), (387, 373)
+            const lH1 = lm[362], lH2 = lm[263];
+            const lV1 = lm[385], lV2 = lm[380], lV3 = lm[387], lV4 = lm[373];
+
+            if (rH1 && rH2 && rV1 && rV2 && rV3 && rV4 && lH1 && lH2 && lV1 && lV2 && lV3 && lV4) {
+              const rHDist = ptDist(rH1, rH2);
+              const rightEAR = rHDist > 0 ? (ptDist(rV1, rV2) + ptDist(rV3, rV4)) / (2 * rHDist) : 1;
+
+              const lHDist = ptDist(lH1, lH2);
+              const leftEAR = lHDist > 0 ? (ptDist(lV1, lV2) + ptDist(lV3, lV4)) / (2 * lHDist) : 1;
+
+              const bilateralEAR = (rightEAR + leftEAR) / 2;
+
+              // Apply Exponential Moving Average (EMA) with alpha = 0.2 for better responsiveness
+              if (earRef.current === 1.0) {
+                earRef.current = bilateralEAR;
+              } else {
+                earRef.current = 0.2 * bilateralEAR + 0.8 * earRef.current;
+              }
             }
           } catch (_) {}
         }
@@ -212,12 +226,19 @@ export function useFaceMesh() {
       }
 
       // Wait for video to be ready before sending frames
+      // Guard flag prevents both canplay + timeout from double-starting the loop
+      let frameStarted = false;
+      const startFrameLoop = () => {
+        if (frameStarted) return;
+        frameStarted = true;
+        sendFrame();
+      };
       if (videoRef.current) {
-        videoRef.current.addEventListener('canplay', sendFrame, { once: true });
-        // Fallback: start anyway after 2 seconds
+        videoRef.current.addEventListener('canplay', startFrameLoop, { once: true });
+        // Fallback: start anyway after 2 seconds if canplay hasn't fired yet
         setTimeout(() => {
           if (active && videoRef.current && videoRef.current.readyState >= 2) {
-            sendFrame();
+            startFrameLoop();
           }
         }, 2000);
       }
