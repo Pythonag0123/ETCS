@@ -1,4 +1,4 @@
-import React, { createContext, useState, useEffect } from 'react';
+import React, { createContext, useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 
 export const AuthContext = createContext();
@@ -8,16 +8,30 @@ export const AuthProvider = ({ children }) => {
   const [token, setToken] = useState(localStorage.getItem('token') || null);
   const [loading, setLoading] = useState(true);
 
-  // We should create an axios instance for api calls to include token
-  const api = axios.create({
-    baseURL: 'http://localhost:5002/api'
-  });
-
-  if (token) {
-    api.defaults.headers.common['x-auth-token'] = token;
-  } else {
-    delete api.defaults.headers.common['x-auth-token'];
+  // Stable axios instance — created once, token injected via interceptor
+  const apiRef = useRef(null);
+  if (!apiRef.current) {
+    apiRef.current = axios.create({ baseURL: 'http://localhost:5002/api' });
   }
+  const api = apiRef.current;
+
+  // Keep a ref to the current token so the interceptor always reads latest value
+  const tokenRef = useRef(token);
+  useEffect(() => { tokenRef.current = token; }, [token]);
+
+  // Attach request interceptor once to inject token header dynamically
+  useEffect(() => {
+    const interceptorId = api.interceptors.request.use((config) => {
+      if (tokenRef.current) {
+        config.headers['x-auth-token'] = tokenRef.current;
+      } else {
+        delete config.headers['x-auth-token'];
+      }
+      return config;
+    });
+    return () => api.interceptors.request.eject(interceptorId);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const loadUser = async () => {
     if (!token) {
@@ -25,7 +39,6 @@ export const AuthProvider = ({ children }) => {
       return;
     }
     try {
-      api.defaults.headers.common['x-auth-token'] = token;
       const res = await api.get('/auth');
       setUser(res.data);
     } catch (err) {
@@ -47,7 +60,7 @@ export const AuthProvider = ({ children }) => {
       localStorage.setItem('token', res.data.token);
       return { success: true };
     } catch (err) {
-      return { success: false, msg: err.response.data.msg };
+      return { success: false, msg: err.response?.data?.msg || err.message || 'Registration failed' };
     }
   };
 
@@ -58,7 +71,7 @@ export const AuthProvider = ({ children }) => {
       localStorage.setItem('token', res.data.token);
       return { success: true };
     } catch (err) {
-      return { success: false, msg: err.response.data.msg };
+      return { success: false, msg: err.response?.data?.msg || err.message || 'Login failed' };
     }
   };
 

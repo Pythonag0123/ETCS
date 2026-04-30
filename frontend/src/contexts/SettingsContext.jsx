@@ -7,6 +7,14 @@ export const SettingsProvider = ({ children }) => {
     return parseInt(localStorage.getItem('scanSpeed')) || 1500;
   });
 
+  const [blinkThreshold, setBlinkThreshold] = useState(() => {
+    return parseFloat(localStorage.getItem('blinkThreshold')) || 0.22;
+  });
+
+  const [isBlinkCalibrated, setIsBlinkCalibrated] = useState(() => {
+    return localStorage.getItem('isBlinkCalibrated') === 'true';
+  });
+
   const [theme, setTheme] = useState(() => {
     return localStorage.getItem('theme') || 'theme-default';
   });
@@ -14,6 +22,14 @@ export const SettingsProvider = ({ children }) => {
   useEffect(() => {
     localStorage.setItem('scanSpeed', scanSpeed);
   }, [scanSpeed]);
+
+  useEffect(() => {
+    localStorage.setItem('blinkThreshold', blinkThreshold);
+  }, [blinkThreshold]);
+
+  useEffect(() => {
+    localStorage.setItem('isBlinkCalibrated', isBlinkCalibrated);
+  }, [isBlinkCalibrated]);
 
   useEffect(() => {
     localStorage.setItem('theme', theme);
@@ -30,7 +46,12 @@ export const SettingsProvider = ({ children }) => {
   }, []);
 
   return (
-    <SettingsContext.Provider value={{ scanSpeed, setScanSpeed, theme, setTheme }}>
+    <SettingsContext.Provider value={{ 
+      scanSpeed, setScanSpeed, 
+      blinkThreshold, setBlinkThreshold, 
+      isBlinkCalibrated, setIsBlinkCalibrated,
+      theme, setTheme 
+    }}>
       {children}
     </SettingsContext.Provider>
   );

@@ -41,7 +41,7 @@ const Section = ({ title, subtitle, children }) => (
 );
 
 function Settings() {
-  const { scanSpeed, setScanSpeed, theme, setTheme } = useContext(SettingsContext);
+  const { scanSpeed, setScanSpeed, blinkThreshold, setBlinkThreshold, theme, setTheme } = useContext(SettingsContext);
   const { logout, user } = useContext(AuthContext);
   const navigate = useNavigate();
 
@@ -170,6 +170,65 @@ function Settings() {
           >
             <span>500ms</span>
             <span>3000ms</span>
+          </div>
+        </Section>
+
+        {/* ── Blink Sensitivity ── */}
+        <Section
+          title="👁 Blink Sensitivity"
+          subtitle="Adjust the threshold for detecting a blink. Lower = eyes must be closed tighter. Higher = more sensitive."
+        >
+          <input
+            type="range"
+            id="blink-slider"
+            aria-label="Blink Sensitivity Threshold"
+            min="0.10"
+            max="0.35"
+            step="0.01"
+            value={blinkThreshold}
+            onChange={(e) => setBlinkThreshold(Number(e.target.value))}
+            style={{ marginBottom: 'var(--space-4)' }}
+          />
+          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 'var(--space-2)' }}>
+              <span
+                style={{
+                  fontFamily: 'var(--font-mono)',
+                  fontWeight: 700,
+                  fontSize: 28,
+                  color: 'var(--accent)',
+                  lineHeight: 1,
+                }}
+              >
+                {blinkThreshold.toFixed(2)}
+              </span>
+              <span style={{ fontSize: 14, color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)' }}>EAR</span>
+            </div>
+            <span
+              style={{
+                fontSize: 11,
+                fontWeight: 700,
+                fontFamily: 'var(--font-mono)',
+                textTransform: 'uppercase',
+                letterSpacing: '0.06em',
+                color: blinkThreshold >= 0.25 ? 'var(--success)' : 'var(--text-disabled)',
+              }}
+            >
+              {blinkThreshold <= 0.15 ? 'Low' : blinkThreshold <= 0.25 ? 'Normal' : 'High'}
+            </span>
+          </div>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              marginTop: 'var(--space-2)',
+              fontSize: 11,
+              color: 'var(--text-disabled)',
+              fontFamily: 'var(--font-mono)',
+            }}
+          >
+            <span>0.10</span>
+            <span>0.35</span>
           </div>
         </Section>
 

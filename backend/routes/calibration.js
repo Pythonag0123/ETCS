@@ -23,6 +23,7 @@ router.get('/', auth, async (req, res) => {
 // @desc    Create or update user's calibration profile
 // @access  Private
 router.post('/', auth, async (req, res) => {
+  console.log('Received POST to /calibration');
   const { transformFunction } = req.body;
 
   try {

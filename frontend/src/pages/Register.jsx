@@ -1,4 +1,4 @@
-import React, { useState, useContext } from 'react';
+import React, { useState, useContext, useRef } from 'react';
 import { AuthContext } from '../contexts/AuthContext';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 
@@ -8,8 +8,11 @@ function Register() {
   const [formData, setFormData] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  // Track successful registration so we don't redirect to /tracker
+  const justRegistered = useRef(false);
 
-  if (token) return <Navigate to="/tracker" />;
+  // Only redirect pre-logged-in users; newly registered users are handled in onSubmit
+  if (token && !justRegistered.current) return <Navigate to="/tracker" />;
 
   const onChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value });
 
@@ -20,7 +23,8 @@ function Register() {
     const res = await register(formData);
     setLoading(false);
     if (res.success) {
-      navigate('/calibration');
+      justRegistered.current = true;
+      navigate('/calibration', { replace: true });
     } else {
       setError(res.msg || 'Registration failed. Please try again.');
     }
