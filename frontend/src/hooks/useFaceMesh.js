@@ -35,6 +35,7 @@ export function useFaceMesh() {
   const canvasRef = useRef(null);
   const irisPathsRef = useRef({ x: 0.5, y: 0.5 });
   const earRef = useRef(1.0);
+  const earBaselineRef = useRef(0.25); // Added for 1.3: Adaptive baseline
   const faceMeshRef = useRef(null);
   const streamRef = useRef(null);
   const animFrameRef = useRef(null);
@@ -198,8 +199,19 @@ export function useFaceMesh() {
               // Apply Exponential Moving Average (EMA) with alpha = 0.2 for better responsiveness
               if (earRef.current === 1.0) {
                 earRef.current = bilateralEAR;
+                earBaselineRef.current = bilateralEAR;
               } else {
                 earRef.current = 0.2 * bilateralEAR + 0.8 * earRef.current;
+              }
+
+              // Update personalized threshold baseline (slowly drift down, instantly jump up)
+              if (earRef.current > earBaselineRef.current) {
+                // Instantly track peak open eye
+                earBaselineRef.current = earRef.current;
+              } else if (earRef.current > earBaselineRef.current * 0.75) {
+                // If eyes are just resting slightly lower, adapt baseline slowly. 
+                // Ignore blinks (drop below 75% of baseline) to not pull baseline down.
+                earBaselineRef.current = 0.99 * earBaselineRef.current + 0.01 * earRef.current;
               }
             }
           } catch (_) {}
@@ -260,5 +272,5 @@ export function useFaceMesh() {
     };
   }, []);
 
-  return { videoRef, canvasRef, irisPathsRef, earRef, status, errorMsg };
+  return { videoRef, canvasRef, irisPathsRef, earRef, earBaselineRef, status, errorMsg };
 }

@@ -20,8 +20,8 @@ function mapRange(v, inMin, inMax, outMin, outMax) {
 const KEY_LABEL = { BACK: '⌫', SPACE: 'SPACE', SPEAK: '🔊', CLEAR: '✕' };
 
 function Tracker() {
-  const { videoRef, canvasRef, earRef, status } = useFaceMesh();
-  const { scanSpeed, blinkThreshold } = useContext(SettingsContext);
+  const { videoRef, canvasRef, earRef, earBaselineRef, status } = useFaceMesh();
+  const { scanSpeed, blinkSensitivity } = useContext(SettingsContext);
   const { logout } = useContext(AuthContext);
   const navigate = useNavigate();
 
@@ -121,8 +121,12 @@ function Tracker() {
 
       // Blink detection acts exclusively as "Select"
       const currentEar = earRef.current;
-      // EMA smoothed EAR threshold (could be personalized later per 1.3)
-      const EAR_THRESH = blinkThreshold || 0.22; 
+      const baselineEar = earBaselineRef ? earBaselineRef.current : 0.3;
+      
+      // Calculate personalized threshold dynamically (75% heuristic per Research Part 1.3)
+      // Allow user setting `blinkSensitivity` to tune the 75% scalar up or down slightly.
+      const scalar = blinkSensitivity || 0.75;
+      const EAR_THRESH = baselineEar * scalar;
 
       const MIN_BLINK_FRAMES = 2;   // min ~66ms
       const MAX_BLINK_FRAMES = 15;  // max ~500ms

@@ -11,7 +11,7 @@ export const AuthProvider = ({ children }) => {
   // Stable axios instance — created once, token injected via interceptor
   const apiRef = useRef(null);
   if (!apiRef.current) {
-    apiRef.current = axios.create({ baseURL: 'http://localhost:5002/api' });
+    apiRef.current = axios.create({ baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5002/api' });
   }
   const api = apiRef.current;
 
